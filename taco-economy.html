@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#251333">
+<title>The Taco Economy | TER</title>
+<style>
+:root{color-scheme:dark;--bg:#21132f;--panel:#38234b;--gold:#ffce32;--purple:#a855f7;--mint:#86efac;--muted:#d6c6e5}
+*{box-sizing:border-box}
+body{margin:0;padding:22px 14px;background:radial-gradient(circle at 50% 0,#56306e 0,#21132f 48%,#160d20 100%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+main{max-width:760px;margin:auto}
+header{text-align:center;padding:12px 0 18px}
+h1{font-size:clamp(2rem,7vw,3.5rem);line-height:1;margin:8px 0;color:var(--gold);text-shadow:3px 3px #6d28a5}
+header p{color:var(--muted);margin:8px 0}
+.card{background:linear-gradient(145deg,#422857,#2d1b3c);border:1px solid #a855f7;border-radius:18px;padding:20px;margin:15px 0;box-shadow:0 10px 28px #0005}
+h2{color:var(--gold);margin:0 0 14px;font-size:1.35rem}
+label{display:block;font-weight:650;margin:12px 0 5px}
+input{width:100%;padding:13px;border:1px solid #b78bd5;border-radius:10px;background:#1c1227;color:white;font-size:1.05rem}
+input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.result{font-size:clamp(1.8rem,6vw,2.5rem);font-weight:850;text-align:center;color:var(--mint);padding:10px 0;overflow-wrap:anywhere}
+button{border:0;border-radius:10px;padding:12px 15px;font-weight:800;font-size:1rem;cursor:pointer;background:var(--gold);color:#251333}
+button.secondary{background:#70418d;color:white;border:1px solid #c59ae1}
+button.danger{background:#6b293b;color:white}
+button:active{transform:translateY(1px)}
+.row{display:flex;gap:9px;flex-wrap:wrap}
+.row button{flex:1}
+.small{font-size:.86rem;color:var(--muted);line-height:1.45}
+.pill{display:inline-block;background:#24142f;border:1px solid #8b5cad;border-radius:99px;padding:6px 11px;color:var(--muted);font-size:.85rem}
+.stat{font-size:1.5rem;font-weight:800;color:var(--mint)}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+td,th{text-align:left;padding:9px 5px;border-bottom:1px solid #ffffff25}
+td:last-child,th:last-child{text-align:right}
+.news{font-weight:750;color:var(--gold);min-height:52px;line-height:1.4}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="pill">🌮 OFFICIAL UNOFFICIAL CURRENCY</div>
+  <h1>THE TACO ECONOMY</h1>
+  <p>Where the market is crunchy and the outlook is delicious.</p>
+</header>
+
+<section class="card">
+  <h2>💱 Taco Exchange Calculator</h2>
+  <label for="price">Benchmark price per Crunchy Taco (USD)</label>
+  <input id="price" type="number" min="0.01" step="0.01" value="2.29">
+  <div class="small">Change this to match your local Taco Bell price. This is a user-set benchmark, not a live menu feed.</div>
+  <label for="tacos">Number of tacos</label>
+  <input id="tacos" type="number" min="0" step="any" value="10">
+  <div class="result" id="dollars" aria-live="polite">$22.90 USD</div>
+  <label for="usd">US dollar amount</label>
+  <input id="usd" type="number" min="0" step="0.01" value="100">
+  <div class="result" id="tacoResult" aria-live="polite">43.67 Tacos</div>
+  <div class="row">
+    <button id="copy" type="button">📋 Copy conversion</button>
+    <button class="secondary" id="share" type="button">🔗 Share page</button>
+  </div>
+  <p class="small" id="copyStatus" aria-live="polite">Tip: change either amount to calculate. Copy includes both conversions and the current rate.</p>
+</section>
+
+<section class="card">
+  <h2>📈 Taco Inflation Index</h2>
+  <label for="base">Original benchmark price (USD)</label>
+  <input id="base" type="number" min="0.01" step="0.01" value="1.99">
+  <div class="stat" id="inflation">+15.08%</div>
+  <p class="small" id="inflationText">Compared with the original benchmark.</p>
+</section>
+
+<section class="card">
+  <h2>🧾 Taco Market Tracker</h2>
+  <label for="newPrice">Record a new local taco price (USD)</label>
+  <input id="newPrice" type="number" min="0.01" step="0.01" placeholder="Example: 2.49">
+  <div class="row">
+    <button id="record" type="button">Record price</button>
+    <button class="secondary" id="export" type="button">Export history</button>
+  </div>
+  <div id="history"></div>
+  <p class="small">Price history is saved in this browser on this device. It is not shared between visitors.</p>
+</section>
+
+<section class="card">
+  <h2>📰 Taco Market News</h2>
+  <div class="news" id="headline">BREAKING: Taco prices continue to challenge the purchasing power of the American dollar.</div>
+  <button class="secondary" id="nextNews" type="button">Next market headline</button>
+</section>
+
+<footer>
+  TER — Taco Exchange Rate<br>
+  Not legal tender. Not financial advice. Definitely lunch advice. 🌮
+</footer>
+</main>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const money = n => n.toLocaleString("en-US",{style:"currency",currency:"USD"});
+ const safeNumber = (v, fallback=0) => Number.isFinite(Number(v)) ? Math.max(0,Number(v)) : fallback;
+ const getPrice = () => Math.max(.01,safeNumber($("price").value,2.29));
+ let history = [];
+ try { history = JSON.parse(localStorage.getItem("tacoHistory") || "[]"); if(!Array.isArray(history)) history=[]; } catch { history=[]; }
+
+ function update(){
+   const p=getPrice(), tacos=safeNumber($("tacos").value), usd=safeNumber($("usd").value);
+   $("dollars").textContent=money(tacos*p)+" USD";
+   $("tacoResult").textContent=(usd/p).toFixed(2)+" Tacos";
+   const base=Math.max(.01,safeNumber($("base").value,1.99));
+   const pct=(p/base-1)*100;
+   $("inflation").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"%";
+   $("inflationText").textContent=pct>0?"Taco prices are up compared with the original benchmark.":pct<0?"Taco prices are down compared with the original benchmark.":"The benchmark price is unchanged.";
+ }
+ function renderHistory(){
+   const host=$("history");
+   if(!history.length){host.innerHTML='<p class="small">No prices recorded yet. The market awaits your data.</p>';return;}
+   const rows=history.slice().reverse().map(x=>`<tr><td>${escapeHtml(x.date)}</td><td>${money(x.price)}</td></tr>`).join("");
+   host.innerHTML=`<table><thead><tr><th>Date recorded</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table><button class="danger" id="clearHistory" type="button" style="margin-top:12px">Clear history</button>`;
+   $("clearHistory").addEventListener("click",()=>{if(confirm("Clear your saved taco price history?")){history=[];saveHistory();renderHistory();}});
+ }
+ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+ function saveHistory(){try{localStorage.setItem("tacoHistory",JSON.stringify(history));}catch{}}
+ async function copyText(text){
+   try{await navigator.clipboard.writeText(text);}
+   catch{
+     const area=document.createElement("textarea");area.value=text;document.body.appendChild(area);area.select();
+     const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Copy unavailable");
+   }
+ }
+ $("price").addEventListener("input",update);
+ $("base").addEventListener("input",update);
+ $("tacos").addEventListener("input",update);
+ $("usd").addEventListener("input",update);
+ $("copy").addEventListener("click",async()=>{
+   const p=getPrice(),t=safeNumber($("tacos").value),d=safeNumber($("usd").value);
+   const msg=`🌮 THE TACO EXCHANGE RATE 🌮\n1 Taco = ${money(p)} USD\n${t} Tacos = ${money(t*p)} USD\n${money(d)} USD = ${(d/p).toFixed(2)} Tacos\nThe Taco Economy is open. LIVE MÁS!`;
+   try{$("copyStatus").textContent="Copied! Paste your conversion into Discord.";await copyText(msg);}
+   catch{$("copyStatus").textContent="Copy wasn't available in this browser. You can select and copy the results manually.";}
+ });
+ $("share").addEventListener("click",async()=>{
+   try{if(navigator.share)await navigator.share({title:"The Taco Economy",text:"Check out the Taco Exchange Rate!",url:location.href});else{await copyText(location.href);$("copyStatus").textContent="Page link copied. Paste it into Discord.";}}
+   catch(e){if(e.name!=="AbortError")$("copyStatus").textContent="Sharing isn't available here.";}
+ });
+ $("record").addEventListener("click",()=>{
+   const p=Number($("newPrice").value);
+   if(!Number.isFinite(p)||p<=0){alert("Enter a valid price greater than zero.");return;}
+   history.push({date:new Date().toLocaleDateString(),price:p});
+   saveHistory();$("price").value=p;$("newPrice").value="";update();renderHistory();
+ });
+ $("export").addEventListener("click",async()=>{
+   const csv="Date,Price USD\n"+history.map(x=>`"${x.date}",${x.price.toFixed(2)}`).join("\n");
+   try{await copyText(csv);$("copyStatus").textContent="Price history copied as CSV.";}
+   catch{$("copyStatus").textContent="Could not copy history.";}
+ });
+ const headlines=[
+  "BREAKING: Federal Reserve considers replacing interest rates with hot-sauce levels.",
+  "MARKET ALERT: Taco prices rise. Burrito investors celebrate.",
+  "ECONOMISTS WARN: The dollar is losing ground to the crunchy standard.",
+  "RECESSION WATCH: Consumers report declining guacamole purchasing power.",
+  "URGENT: Taco Bell becomes too big to fail.",
+  "ANALYSTS SAY: Buy the dip. Add sour cream."
+ ];
+ $("nextNews").addEventListener("click",()=>{
+   let next=headlines[Math.floor(Math.random()*headlines.length)];
+   $("headline").textContent=next;
+ });
+ update();renderHistory();
+})();
+</script>
+</body>
+</html>
